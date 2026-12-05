@@ -1147,8 +1147,8 @@ function pageCategories(){
 function pageSearch(params){
   const q=params.get('q')||'';
   const nq=norm(q);
-  const biz=nq?B.filter(b=>norm(b.name+' '+b.desc+' '+catBy(b.cat).name).includes(nq)):[];
-  const codes=nq?activeCodes().filter(c=>norm(bizBy(c.biz).name+' '+c.deal+' '+c.detail+' '+c.code).includes(nq)):[];
+  const sf=nq?smartFind(q):{biz:[],codes:[]};
+  const biz=sf.biz, codes=sf.codes;
   if(nq&&!codes.length&&dataSource==='wix') logEmptySearch(q,biz);
   return `<div class="wrap">
     ${backBtn('#/')}<div class="pagehead"><h1>Recherche</h1></div>
@@ -3483,3 +3483,67 @@ if(PATHMODE) document.addEventListener('click',e=>{
   const href=a.getAttribute('href'); if(href.startsWith('//')) return;
   e.preventDefault(); go('#'+href);
 });
+
+/* ---------- Recherche rapide (loupe de l'en-tête) ---------- */
+// Recherche par mots : chaque mot utile est cherché séparément (pluriels, accents et quelques synonymes compris).
+const QS_STOP=new Set('le la les l un une des de du d au aux a et ou en pour par sur avec sans mon ma mes ton ta tes son sa ses je j tu il elle on nous vous ils me moi chez qui que quoi est sont ai avez as cherche cherches recherche trouve trouver veux voudrais besoin y a-t-il svp stp ce cet cette ces ici code codes promo promos bon bons plan plans reduction reductions offre offres pas cher pres vers mayotte'.split(' '));
+const QS_SYN={bebe:['bebe','enfant','puericulture','jouet','naissance'],couche:['couche','bebe'],jouet:['jouet','enfant','jeu'],enfant:['enfant','bebe','jouet'],meuble:['meuble','mobilier','canape','matelas','deco'],salon:['salon','canape','meuble'],matelas:['matelas','literie','meuble'],deco:['deco','decoration','maison'],resto:['restaurant','resto','manger'],restaurant:['restaurant','resto','manger'],manger:['restaurant','manger','alimentation'],vetement:['vetement','mode','habit','pret-a-porter'],habit:['vetement','mode','habit'],cheveu:['cheveu','coiffure','capillaire','beaute'],beaute:['beaute','cosmetique','soin','maquillage'],telephone:['telephone','mobile','smartphone','high-tech'],ordinateur:['ordinateur','pc','informatique','high-tech'],voiture:['voiture','auto','automobile','pneu','garage'],cadeau:['cadeau','bijou','coffret','parfum'],livraison:['livraison','livre','livree'],sortie:['evenement','sortie','concert','festival','fete'],concert:['concert','musique','festival','soiree'],weekend:['evenement','sortie']};
+const qsStem=w=>w.length>4?w.replace(/(eaux|aux|es|s|x)$/,''):w;
+function qsTerms(q){
+  return norm(q).replace(/week-end/g,'weekend').split(/[^a-z0-9]+/).filter(w=>w.length>1&&!QS_STOP.has(w)).map(w=>{ const s=qsStem(w); return [...new Set([s,...(QS_SYN[s]||QS_SYN[w]||[]).map(qsStem)])]; });
+}
+// Un mot correspond s'il commence un mot du texte (« meuble » trouve « meubles », « mobilier »...).
+const qsHit=(hay,alts)=>alts.some(a=>a.length<3?hay.includes(' '+a+' '):hay.includes(' '+a));
+function qsScore(text,terms,strong=''){
+  const hay=' '+norm(text).replace(/[^a-z0-9]+/g,' ')+' ', st=' '+norm(strong).replace(/[^a-z0-9]+/g,' ')+' ';
+  let n=0, s=0; terms.forEach(alts=>{ if(qsHit(hay,alts)){ n++; s+=qsHit(st,alts)?3:1; } });
+  return {n,s};
+}
+function smartFind(q){
+  const terms=qsTerms(q); const res={terms,codes:[],biz:[],events:[],missing:[]};
+  if(!terms.length) return res;
+  const need=terms.length>2?terms.length-1:terms.length;
+  const pick=(list,txt,strong)=>list.map(x=>({x,...qsScore(txt(x),terms,strong(x))})).filter(r=>r.n>=need||(r.n&&r.s>=3)).sort((a,b)=>b.n-a.n||b.s-a.s).map(r=>r.x);
+  res.codes=pick(activeCodes(),c=>{ const b=bizBy(c.biz); return [b.name,c.deal,c.detail,c.code,catBy(b.cat)?.name,b.desc].join(' '); },c=>bizBy(c.biz).name+' '+c.deal);
+  res.biz=pick(B,b=>[b.name,b.desc,catBy(b.cat)?.name,b.commune].join(' '),b=>b.name+' '+(catBy(b.cat)?.name||''));
+  res.events=pick(upcomingEvents(),e=>[e.title,e.desc,e.place,e.communeName,'evenement sortie'].join(' '),e=>e.title);
+  // Mots que rien ne contient : on propose d'en faire une demande.
+  const all=' '+norm([...res.codes.map(c=>bizBy(c.biz).name+' '+c.deal+' '+c.detail),...res.biz.map(b=>b.name+' '+b.desc),...res.events.map(e=>e.title+' '+e.desc+' evenement sortie')].join(' ')).replace(/[^a-z0-9]+/g,' ')+' ';
+  res.missing=qsTerms(q).map((alts,i)=>alts).filter(alts=>!['weekend','sortie'].includes(alts[0])&&!qsHit(all,[alts[0]])).map(a=>a[0]);
+  return res;
+}
+let qsEl=null;
+function qsLine(c){ const b=bizBy(c.biz);
+  return `<a class="qs-line" href="#/entreprises/${esc(b.slug)}">${logo(b)}<span class="qs-t"><b>${esc(b.name)}</b><small>${esc(c.deal)}</small></span>${c.code?`<span class="qs-code">${esc(c.code)}</span>`:'<span class="qs-nocode">Sans code</span>'}</a>`; }
+function qsRender(){
+  const q=qsEl.querySelector('input').value.trim(); const box=qsEl.querySelector('.qs-res');
+  if(!q){ box.innerHTML=`<p class="qs-sec">Rechercher par thème</p><div class="qs-chips">${CATS.map(c=>`<button type="button" class="qs-chip" data-qschip="${esc(c.name)}">${esc(c.name)}</button>`).join('')}<button type="button" class="qs-chip" data-qschip="sortie">Événements</button></div>`; return; }
+  const r=smartFind(q); const cs=r.codes.slice(0,5), bs=r.biz.slice(0,4), es=r.events.slice(0,3);
+  const n=r.codes.length+r.biz.length+r.events.length;
+  box.innerHTML=(n?`<p class="qs-sum">${r.codes.length?`<b>${r.codes.length} bon${r.codes.length>1?'s':''} plan${r.codes.length>1?'s':''}</b>`:'Aucun bon plan'}${r.biz.length?`, ${r.biz.length} entreprise${r.biz.length>1?'s':''}`:''}${r.events.length?`, ${r.events.length} événement${r.events.length>1?'s':''}`:''} pour « ${esc(q)} »</p>`:'')
+    +(cs.length?`<p class="qs-sec">Bons plans</p>${cs.map(qsLine).join('')}`:'')
+    +(bs.length?`<p class="qs-sec">Entreprises</p>${bs.map(b=>`<a class="qs-line" href="#/entreprises/${esc(b.slug)}">${logo(b)}<span class="qs-t"><b>${esc(b.name)}</b><small>${esc([catBy(b.cat)?.name,(COMMUNES.find(m=>m.slug===b.commune)||{}).name].filter(Boolean).join(' · '))}</small></span></a>`).join('')}`:'')
+    +(es.length?`<p class="qs-sec">Événements à venir</p>${es.map(e=>`<button type="button" class="qs-line" data-evt="${esc(e.id)}"><span class="qs-ev">📅</span><span class="qs-t"><b>${esc(e.title)}</b><small>${esc(evWhen(e))}${e.communeName?' · '+esc(e.communeName):''}</small></span></button>`).join('')}`:'')
+    +(!r.codes.length||r.missing.length?`<p class="qs-ask">${n?'':'Aucun résultat pour « '+esc(q)+' ». '}Pas encore de bon plan pour « ${esc(r.missing.length?r.missing.join(' '):q)} » ? <a href="#/demandes">Faire une demande →</a></p>`:'')
+    +(n?`<a class="qs-all" href="#/recherche?q=${encodeURIComponent(q)}">Voir tous les résultats →</a>`:'');
+}
+function qsOpen(){
+  if(!qsEl){
+    qsEl=document.createElement('div'); qsEl.className='qs-wrap';
+    qsEl.innerHTML=`<div class="qs-veil" data-qsclose></div><div class="qs-panel" role="dialog" aria-label="Rechercher sur Bonszahé"><form class="qs-in" data-qsform>${ic('search')}<label class="sr" for="qsq">Rechercher</label><input id="qsq" type="search" placeholder="Un magasin, un produit, un bon plan…" autocomplete="off" enterkeyhint="search"><button type="button" class="qs-x" data-qsclose aria-label="Fermer">×</button></form><div class="qs-res"></div></div>`;
+    document.body.appendChild(qsEl);
+    let tm; qsEl.querySelector('input').addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(qsRender,120); });
+    qsEl.addEventListener('submit',e=>{ e.preventDefault(); const q=qsEl.querySelector('input').value.trim(); if(q){ qsClose(); go('#/recherche?q='+encodeURIComponent(q)); } });
+    qsEl.addEventListener('click',e=>{
+      if(e.target.closest('[data-qsclose]')){ qsClose(); return; }
+      const ch=e.target.closest('[data-qschip]'); if(ch){ qsEl.querySelector('input').value=ch.dataset.qschip; qsRender(); return; }
+      if(e.target.closest('a,[data-evt]')) setTimeout(qsClose,0);
+    });
+  }
+  qsEl.classList.add('on'); document.documentElement.classList.add('qs-lock');
+  qsRender(); setTimeout(()=>qsEl.querySelector('input').focus(),30);
+}
+function qsClose(){ if(!qsEl) return; qsEl.classList.remove('on'); document.documentElement.classList.remove('qs-lock'); }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-qs]')){ e.preventDefault(); qsOpen(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&qsEl&&qsEl.classList.contains('on')) qsClose(); });
+window.addEventListener('hashchange',qsClose);
