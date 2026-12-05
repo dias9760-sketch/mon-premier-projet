@@ -261,3 +261,10 @@ Le 31 octobre, une autre session avait publié sa propre version (bloc « Offres
   - Vérifier et ajouter les prix à confirmer : MaoréShop lait / sucre / farine / mabawa ; Chronocourse riz parfumé 20 kg (« à partir de 31,99 € ») ; huile 5 L (format absent des produits).
   - Compléter délais / livraison / zones de Bazar Dagoni, Douka Magic, Somaco Online, Chronocourse (frais).
   - Plus tard : panier type « riz + mabawa » quand il y aura assez de prix (maquette : https://claude.ai/artifact/D2Yz5yCKSTqtKAcKXjS39N).
+
+## 5 déc. 2026 : loupe de recherche dans l'en-tête (v61)
+- **Publié et vérifié** sur bonszahe.com et sur la copie Wix (empreintes app 55b48f18, css 10b961c0 ; index de la copie = index Wix + bouton loupe, v=61).
+- Bouton loupe (`[data-qs]`, classe `.qs-btn`) à côté de « Connexion », visible partout car l'en-tête est fixe. Le logo reste entier (choix de Said).
+- Panneau de recherche (`qsOpen`, classes `.qs-*`) : résultats pendant la frappe (bons plans, entreprises, événements à venir), raccourcis par thème, lien « Faire une demande », « Voir tous les résultats » vers `#/recherche`.
+- Recherche par mots `smartFind(q)` (mots vides ignorés, pluriels, accents, petits synonymes `QS_SYN`), utilisée aussi par la page Recherche.
+- **À venir** : brancher l'assistant IA (Claude) sur ce même panneau (proposition C validée). Il faudra un compte Anthropic (Claude Console) et une fonction Cloudflare qui garde la clé.
