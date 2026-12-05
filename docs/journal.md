@@ -1,5 +1,13 @@
 # Bonszahé : journal de passation
 
+## Session du 5 décembre 2026 : intégration des nouveaux catalogues (v60)
+
+- Demande : réutiliser le lecteur intégré de Diam Loisirs pour les deux nouveaux catalogues du CMS.
+- Ajout de Carrefour Mayotte — Noël sous les palmiers (10 pages, jusqu'au 27/12/2026) et Mr.Bricolage Mayotte — La maison en fête (17 pages, jusqu'au 24/12/2026) dans `site/catalogue-reader.js`, par correspondance avec leurs liens PDF. Le nombre de pages de la fenêtre PDF est désormais dynamique (`c.count`), au lieu de 84 en dur.
+- Versions du lecteur dans `site/index.html` : v59 → v60. Aucun changement de données CMS ni de CSS. Déploiement GitHub (`d890bb859476f981ccaff230b51fecc4e48ceb82`), puis synchronisation et publication Wix Headless ; lecture des fichiers Wix confirmée.
+- Tests : syntaxe JS et régression des trois catalogues (boutons, couvertures, titre, nombre de pages, PDF, fermeture, lien de secours). Vérification sur bonszahe.com/catalogues : boutons 17, 10 et 84 pages présents ; ouverture des deux nouveaux lecteurs et chargement de leurs URL PDF dans la fenêtre intégrée constatés. Pas de test sur iPhone physique.
+- Pour les futurs PDF : ajouter la fiche au CMS Catalogues avec son PDF, puis enregistrer sa clé (nom du fichier PDF), nom, date de fin, URL et nombre de pages dans le lecteur ; augmenter la version, tester et synchroniser GitHub puis Wix.
+
 ## Session du 21 novembre 2026 : synchronisation lecteur de catalogues (v59)
 
 - **Code GitHub** sur `claude/modest-clarke-d3ern5` : ajout des fichiers `site/catalogue-reader.js` et `site/catalogue-reader.css`, puis chargement dans `site/index.html` avec `?v=59` (commit `8d67d0d`). La branche déclenche le déploiement automatique Cloudflare Pages.
