@@ -32,6 +32,11 @@
 - Réseau : bonszahe.com et la1ere.franceinfo.fr sont maintenant autorisés (linfokwezi.fr toujours bloqué). Vérifié le 1/11 : seul « Vie chère » visible sur /blog, FAQPage présente, article du 2/11 en 404 (normal avant sa date).
 - Méthode pour envoyer un texte au CMS sans le recopier : pousser le fichier, l'importer dans la médiathèque depuis raw.githubusercontent.com (`text/plain`), le relire via `generate-file-download-url`, vérifier l'empreinte.
 
+**Campagne de janvier 2027 (sujets choisis par Claude, propriétaire d'accord)**
+- 6 articles programmés dans `Articles` (empreintes vérifiées) : 4/01 rentrée et fournitures · 6/01 budget de janvier · 11/01 soldes électroménager et literie · 18/01 préparer le ramadan · 20/01 envoyer de l'argent à Mayotte · 27/01 menus du ftour.
+- Tâches planifiées : carburants de janvier (`trig_017BqAfggn3dV73ZcG1ayzRY`, 31/12 → 1/01), ce qui change au 1er janvier (`trig_01Gfehc1s4R6Ee4isgbc8grm`, 6/01 → 8/01), soldes bons plans (`trig_01Agu8SGKEbxZWJUmcewyPJh`, 12/01 → 13/01), ramadan dates (`trig_01NSBGoGbMvFwixNV75fKpW1`, 22/01 → 25/01).
+- Générateur de couvertures conservé dans `docs/outils/couvertures-blog.js` (le dossier temporaire de la session peut être vidé).
+
 **À faire / à décider**
 - [ ] Article BQP : à mettre à jour quand la liste 2026 de la préfecture sera trouvée (seuls les chiffres 2024 sont publiés).
 - [ ] Article « loi vie chère » : à mettre à jour à chaque étape du texte.
