@@ -1,5 +1,14 @@
 # Bonszahé : journal de passation
 
+## Session du 12 décembre 2026 : Carrefour Noël à partager et KALO Joyeuses fêtes (v62)
+
+- Demande validée : ajouter les deux nouveaux catalogues au CMS et au lecteur PDF intégré, sans doublons.
+- Carrefour Mayotte — Noël à partager : 22 pages, 8–27 décembre 2026. Source officielle : https://www.carrefour-mayotte.com/wp-content/uploads/2026/12/OP25_26_CATA-COMPRESS_Festif-ALI_V8.pdf ; PDF importé dans Wix Media. Fiche CMS publiée : d07a3d99-e4e7-4b23-b80e-d081e14523b8.
+- KALO Mayotte — Joyeuses fêtes : 47 pages, 1–31 décembre 2026. Source officielle : https://kalo.yt/index.php?controller=attachment&id_attachment=3 ; PDF importé dans Wix Media. Fiche CMS publiée : 607510f2-cfff-40cb-8a29-28a70425193b.
+- Les deux fiches sont associées à leurs entreprises ; illustration standard existante en l’absence de couverture image dédiée.
+- Lecteur : ajout des deux références dans `site/catalogue-reader.js` (commit 7e9e5c86d41faf5e566ca9e2a25276fc41e70350), passage à v62 dans `site/index.html` (commit d602b1657d0a2739276cedd1c19a76b52a6d7111). Pas de changement CSS ni de logique du lecteur. Copie Wix Headless synchronisée, publiée puis fichiers relus.
+- Tests JS et DOM réussis ; vérification sur bonszahe.com/catalogues : cinq fiches visibles, ouverture des deux lecteurs intégrés avec le bon titre, nombre de pages, URL PDF dans l’iframe et lien de secours. Pas de test sur iPhone physique.
+
 ## Session du 5 décembre 2026 : intégration des nouveaux catalogues (v60)
 
 - Demande : réutiliser le lecteur intégré de Diam Loisirs pour les deux nouveaux catalogues du CMS.
