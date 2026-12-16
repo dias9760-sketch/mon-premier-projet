@@ -277,3 +277,8 @@ Le 31 octobre, une autre session avait publié sa propre version (bloc « Offres
 - Panneau de recherche (`qsOpen`, classes `.qs-*`) : résultats pendant la frappe (bons plans, entreprises, événements à venir), raccourcis par thème, lien « Faire une demande », « Voir tous les résultats » vers `#/recherche`.
 - Recherche par mots `smartFind(q)` (mots vides ignorés, pluriels, accents, petits synonymes `QS_SYN`), utilisée aussi par la page Recherche.
 - **À venir** : brancher l'assistant IA (Claude) sur ce même panneau (proposition C validée). Il faudra un compte Anthropic (Claude Console) et une fonction Cloudflare qui garde la clé.
+
+## 16 déc. 2026 : assistant IA et événements
+- **Assistant IA** : la fonction serveur `functions/api/assistant.js` (Claude Haiku 5.5, clé dans le secret Cloudflare `ANTHROPIC_API_KEY`, 20 questions/jour/visiteur) est en ligne et testée. **L'affichage dans la loupe n'est pas publié** : Said préfère garder la recherche par mots pour le moment. Le code d'affichage (fonctions `qsAsk`, `qsCandidates`, `qsIaShow`, classe `.qs-ia`) est à refaire si on le reprend.
+- Compte Anthropic (Console) créé par Said avec 5 $ de crédit, recharge automatique désactivée.
+- 13 événements ajoutés (18 déc. → 16 janv.). Les 44 événements expirés restent dans le CMS (non supprimés, masqués automatiquement par le site).
