@@ -1,5 +1,15 @@
 # Bonszahé : journal de passation
 
+## Session du 16 décembre 2026 : concours Instagram / Facebook / TikTok (v63-v64)
+
+- Demande validée par Said (maquette « version mixte 1 + 3 » + intégration à l'accueil, sans bandeau concours officiel).
+- **CMS** : 2 nouvelles collections. `Concours` (lot, lien, reseau, entreprise, organisateur, dateFin, dateTirage, etapes une par ligne, conditions, statut « Publié »/« Retiré », officiel, contributeurId, contributeurNom ; lecture publique, ajout par les membres, modification admin). `ParticipationsConcours` (concours, etapes cochées « 0,2 », participe ; privée à chaque membre). Signalements de concours : collection `Signalements`, champ `concours`.
+- **Code** : page `/concours` (filtres réseau et « fin dans 3 jours »), fiche `/concours/<id>` (étapes à cocher, rappel .ics le dernier jour, partage WhatsApp, signalement), bloc « Mes concours » dans Mon espace, pastille Profil (concours commencé qui finit demain), accueil (compteur en-tête, raccourci, section « Concours : dernière chance / en ce moment », bouton « Ajouter un concours »), page Contrôle (liste + bouton Retirer), SEO (/concours dans le sitemap, fiches en noindex).
+- **Règles** : concours publié tout de suite ; masqué après 2 signalements de membres différents, ou 1 de l'admin ou de l'entreprise ; masqué le lendemain de la date de fin. Points : 20 pts 48 h après, 3 par jour max, doublon (même lien) sans points, rien pour l'admin (v64).
+- Publié sur GitHub (63226e8 puis 6b61e92) et sur la copie Wix (empreintes vérifiées avant/après, 10 fichiers). Vérifié sur bonszahe.com : accueil, /concours, fiche.
+- **Contenu** : concours Only Istawi ajouté (iPhone 16e, fin et tirage le 5 janvier 2027, id d89f6eeb-feb9-4625-ac10-0e2e5669952a). Concours Beauty Success (coffret Women'Secret) **non ajouté** : il s'est terminé le 29 novembre. Ni Only ni Beauty Success n'ont de fiche dans l'annuaire.
+- **À vérifier** : ajout d'un concours et cochage d'étapes par un vrai membre connecté (testé seulement avec réponses simulées).
+
 ## Session du 12 décembre 2026 : Carrefour Noël à partager et KALO Joyeuses fêtes (v62)
 
 - Demande validée : ajouter les deux nouveaux catalogues au CMS et au lecteur PDF intégré, sans doublons.
