@@ -283,6 +283,9 @@ function meta(path,params,data,opts){
   else if(p==='carte'){ canonical='/carte'; title='Carte des magasins de Mayotte et itinéraires | Bonszahé';
     desc='La carte des boutiques de Mayotte référencées sur Bonszahé : leurs offres en magasin et l’itinéraire Google Maps ou Waze pour y aller.';
     body=block('Carte des magasins','Les boutiques de l’île, leurs offres en magasin et l’itinéraire pour y aller.',comLinks(data)); }
+  else if(p==='concours'&&id){ robots='noindex,follow'; title='Concours à Mayotte | Bonszahé'; desc='Un concours d’une entreprise de Mayotte sur les réseaux sociaux : les étapes pour participer et la date de fin, sur Bonszahé.'; body=block('Concours à Mayotte',esc(desc),`<p><a href="/concours">Tous les concours en cours</a></p>`); }
+  else if(p==='concours'){ canonical='/concours'; title='Concours à Mayotte : Instagram, Facebook, TikTok | Bonszahé';
+    desc='Tous les concours des entreprises de Mayotte sur Instagram, Facebook et TikTok, triés par date de fin : les lots à gagner et les étapes pour participer.'; body=block('Concours à Mayotte',esc(desc)); }
   else if(p==='evenements'){ canonical='/evenements'; title='Événements, marchés et ventes privées à Mayotte | Bonszahé';
     desc='L’agenda des marchés, ventes privées, fêtes, concerts et animations des entreprises de Mayotte.'; body=block('Événements à Mayotte',esc(desc)); }
   else if(p==='blog'&&id){ const a=(data.arts||[]).find(x=>x.slug===id);
@@ -335,7 +338,7 @@ function meta(path,params,data,opts){
 function sitemap(data,today){
   const u=(path,last,pri,freq)=>`<url><loc>${esc(urlOf(path))}</loc>${last?`<lastmod>${iso(last)}</lastmod>`:''}<changefreq>${freq}</changefreq><priority>${pri}</priority></url>`;
   const out=[u('/',today,'1.0','daily'),u('/codes',today,'0.9','daily'),u('/entreprises',today,'0.9','daily'),u('/tendances',today,'0.8','daily'),
-    u('/categories',null,'0.6','weekly'),u('/carte',null,'0.6','weekly'),u('/evenements',null,'0.6','weekly'),u('/catalogues',today,'0.7','daily'),u('/semaine',today,'0.7','daily'),u('/prix',today,'0.8','daily'),u('/demandes',null,'0.5','daily'),
+    u('/categories',null,'0.6','weekly'),u('/carte',null,'0.6','weekly'),u('/evenements',null,'0.6','weekly'),u('/concours',today,'0.7','daily'),u('/catalogues',today,'0.7','daily'),u('/semaine',today,'0.7','daily'),u('/prix',today,'0.8','daily'),u('/demandes',null,'0.5','daily'),
     u('/temps-forts',null,'0.6','monthly'),u('/a-propos',null,'0.3','yearly'),u('/contact',null,'0.3','yearly')];
   CATS.filter(c=>data.biz.some(b=>b.cat===c.slug)).forEach(c=>out.push(u('/entreprises?cat='+c.slug,null,'0.7','weekly')));
   COMMUNES.filter(c=>data.biz.some(b=>b.commune===c.slug)).forEach(c=>out.push(u('/entreprises?c='+c.slug,null,'0.7','weekly')));

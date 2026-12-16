@@ -128,6 +128,7 @@ let DEMANDES=[], PARRAINAGES=[], RECOMPENSES=[], TEMPS=[];
 // Exclusions et validations du classement : seules les lignes créées par le propriétaire du site comptent.
 let EXCLUS={}, VALIDATIONS={};
 let CATALOGUES=[];
+let CONCOURS=[], CC_REPORTS=[];
 let DEM_PRODUITS=[];
 let PRODUITS=[], MAGASINS_PRIX=[], RELEVES=[], CONFIRMS=[], PRICE_HIDDEN={}, REGLEMENTES=[], SEARCHES=[];
 let dataSource='snapshot';
@@ -244,7 +245,7 @@ async function handleAuthState(res){
   return 'error';
 }
 let pendingState=null;
-function logout(){ AUTH=null; saveAuth(); MINE={proposals:[],claims:[],edits:[],events:[],alerts:[]}; }
+function logout(){ AUTH=null; saveAuth(); MINE={proposals:[],claims:[],edits:[],events:[],alerts:[],cc:{}}; }
 
 // reCAPTCHA exigé par Wix pour l'inscription et la connexion (clés Wix, script « enterprise »).
 const RC_INVISIBLE='6LdoPaUfAAAAAJphvHoUoOob7mx0KDlXyXlgrx5v', RC_VISIBLE='6Ld0J8IcAAAAANyrnxzrRlX1xrrdXsOmsepUYosy';
@@ -331,13 +332,13 @@ const SALES={boutique:'Boutique physique','en-ligne':'Vente en ligne / livraison
 // Date et heure complètes d'un champ système Wix ({$date:…}), pour le classement Tendance.
 const stamp=v=>{ const d=new Date(typeof v==='object'&&v?v.$date:v); return isNaN(d)?new Date(TODAY):d; };
 async function loadData(){
-  const [ents,codes,votes,events,moros,comms,likes,reports,moder,dms,parr,recs,tfs,excl,vals,catas,prods,mags,rels,confs,hids,regs,srch,arts,dprods]=await Promise.all([
+  const [ents,codes,votes,events,moros,comms,likes,reports,moder,dms,parr,recs,tfs,excl,vals,catas,prods,mags,rels,confs,hids,regs,srch,arts,dprods,ccs]=await Promise.all([
     queryAll('Entreprises'),queryAll('CodesPromo'),
     queryAll('Votes').catch(()=>[]),queryAll('Evenements').catch(()=>[]),queryAll('Moro').catch(()=>[]),
     queryAll('Commentaires').catch(()=>[]),queryAll('JaimeCommentaires').catch(()=>[]),queryAll('Signalements').catch(()=>[]),queryAll('Moderation').catch(()=>[]),
     queryAll('Demandes').catch(()=>[]),queryAll('Parrainages').catch(()=>[]),queryAll('Recompenses').catch(()=>[]),queryAll('TempsForts').catch(()=>[]),
     queryAll('Exclusions').catch(()=>[]),queryAll('ValidationsClassement').catch(()=>[]),queryAll('Catalogues').catch(()=>[]),
-    queryAll('ProduitsSuivis').catch(()=>[]),queryAll('MagasinsPrix').catch(()=>[]),queryAll('RelevesPrix').catch(()=>[]),queryAll('ConfirmationsPrix').catch(()=>[]),queryAll('MasquagesPrix').catch(()=>[]),queryAll('PrixReglementes').catch(()=>[]),queryAll('RecherchesVides').catch(()=>[]),queryAll('Articles').catch(()=>[]),queryAll('DemandesProduits').catch(()=>[])
+    queryAll('ProduitsSuivis').catch(()=>[]),queryAll('MagasinsPrix').catch(()=>[]),queryAll('RelevesPrix').catch(()=>[]),queryAll('ConfirmationsPrix').catch(()=>[]),queryAll('MasquagesPrix').catch(()=>[]),queryAll('PrixReglementes').catch(()=>[]),queryAll('RecherchesVides').catch(()=>[]),queryAll('Articles').catch(()=>[]),queryAll('DemandesProduits').catch(()=>[]),queryAll('Concours').catch(()=>[])
   ]);
   const idToSlug={}; const used=new Set();
   const list=ents.filter(e=>e.publiee!==false&&e.nom).map(e=>{
@@ -383,6 +384,8 @@ async function loadData(){
   SEARCHES=srch.filter(x=>x.terme).map(x=>({terme:norm(x.terme).slice(0,40),categorie:x.categorie||'',visiteur:x.visiteur||'',at:stamp(x._createdDate)}));
   WIX_ARTS=window.BZSEO?BZSEO.articlesFrom(arts,TODAY):[]; mergeBlog();
   PRICE_HIDDEN={}; hids.filter(x=>x._owner===ADMIN_ID&&x.releve).forEach(x=>PRICE_HIDDEN[x.releve]=x._id);
+  CONCOURS=ccs.map(x=>ccFrom(x,idToSlug));
+  CC_REPORTS=reports.filter(x=>x.concours).map(x=>({id:x._id,concours:x.concours,motif:x.motif||'',owner:x._owner,at:stamp(x._createdDate)}));
   dataSource='wix';
 }
 async function sendToWix(collection,data){
@@ -390,9 +393,9 @@ async function sendToWix(collection,data){
 }
 
 /* ---------- Données du membre connecté ---------- */
-let MINE={proposals:[],claims:[],edits:[],events:[],alerts:[]};
+let MINE={proposals:[],claims:[],edits:[],events:[],alerts:[],cc:{}};
 async function loadMine(){
-  if(!me()){ MINE={proposals:[],claims:[],edits:[],events:[],alerts:[]}; return; }
+  if(!me()){ MINE={proposals:[],claims:[],edits:[],events:[],alerts:[],cc:{}}; return; }
   try{
     const items=await queryAll('PropositionsCodes');
     MINE.proposals=items.map(p=>({id:p._id,biz:B.find(b=>b.id===refId(p.entreprise))?.slug||'',code:p.code,deal:p.avantage||'',exp:p.dateExpiration||'',status:statutFrom(p.statut==='Traité'?'valide':p.statut),created:dateFrom(p._createdDate)||TODAY})).sort((a,b)=>b.created-a.created);
@@ -402,6 +405,7 @@ async function loadMine(){
     MINE.claims=cl.map(c=>({id:c._id,name:c.nomEntreprise||'',entreprise:refId(c.entreprise)||'',status:c.statut||'Nouvelle',at:stamp(c._createdDate)})).sort((a,b)=>b.at-a.at);
   }catch(e){ console.warn('Demandes indisponibles',e); }
   const [edits,evs,alerts]=await Promise.all([queryAll('ModificationsFiches').catch(()=>[]),queryAll('EvenementsProposes').catch(()=>[]),queryAll('Alertes').catch(()=>[])]);
+  try{ const pc=await queryAll('ParticipationsConcours'); MINE.cc={}; pc.filter(x=>x.concours).forEach(x=>{ MINE.cc[x.concours]={row:x._id,done:String(x.etapes||'').split(',').filter(v=>/^\d+$/.test(v)).map(Number),participe:x.participe===true}; }); }catch(e){ console.warn('Participations indisponibles',e); }
   MINE.alerts=alerts.filter(a=>ALERT_TYPES[a.type]&&a.valeur).map(a=>({id:a._id,type:a.type,valeur:a.valeur,label:a.libelle||'',at:stamp(a._createdDate)}));
   MINE.edits=edits.map(x=>({id:x._id,entreprise:refId(x.entreprise)||'',status:x.statut||'En attente',at:stamp(x._createdDate)})).sort((a,b)=>b.at-a.at);
   MINE.events=evs.map(x=>({id:x._id,entreprise:refId(x.entreprise)||'',title:x.titre||'',date:dateFrom(x.date),at:stamp(x._createdDate)})).sort((a,b)=>b.at-a.at);
@@ -654,7 +658,7 @@ function pageHome(){
         </form>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="#/codes">Découvrir les bons plans</a>
-          <span>${plural(act.length,'bon plan en cours','bons plans en cours')}, ${B.length} entreprises</span>
+          <span>${plural(act.length,'bon plan en cours','bons plans en cours')}, ${B.length} entreprises${activeConcours().length?`, <a class="link" href="#/concours">${plural(activeConcours().length,'concours','concours')}</a>`:''}</span>
         </div>
       </div>
       ${SCENE}
@@ -668,6 +672,7 @@ function pageHome(){
   </div></section>`:''; })()}
   <section class="block shortcuts"><div class="wrap">
     <div class="shortrail" role="list">
+      <a class="short" role="listitem" href="#/concours"><span class="ico" style="background:#FDE6E0">🎉</span><strong>Concours</strong><small>${activeConcours().length?plural(activeConcours().length,'concours en cours','concours en cours'):'Instagram, Facebook, TikTok'}</small></a>
       <a class="short" role="listitem" href="#/prix"><span class="ico" style="background:var(--vert-50)">💰</span><strong>Prix à Mayotte</strong><small>Le moins cher, magasin par magasin</small></a>
       <a class="short" role="listitem" href="#/catalogues"><span class="ico" style="background:var(--soleil-50)">📖</span><strong>Catalogues</strong><small>${activeCatalogues().length?plural(activeCatalogues().length,'catalogue en cours','catalogues en cours'):'Promos et arrivages'}</small></a>
       <a class="short" role="listitem" href="#/evenements"><span class="ico" style="background:#EDE6F7">📅</span><strong>Événements</strong><small>${upcomingEvents().length?plural(upcomingEvents().length,'événement à venir','événements à venir'):'Ce qui se passe sur l’île'}</small></a>
@@ -692,6 +697,7 @@ function pageHome(){
       </div>
     </div>
   </section>
+  ${homeConcours()}
 
   <section class="block">
     <div class="wrap commu">
@@ -742,7 +748,7 @@ function pageHome(){
       <div class="band community">
         <span class="u2 deco">${FLOWER}</span>
         <div><h2>Vous connaissez un bon plan ?</h2><p>Partagez-le avec la communauté Bonszahé : il est publié tout de suite, avec votre pseudo. Gagnez des points et des badges à chaque code qui fonctionne.</p></div>
-        <div class="u24 bandbtns"><button class="btn btn-primary" data-propose="">${ic('plus')}Proposer un code promo</button><a class="btn btn-ghost" href="#/classement">${ic('badge')}Voir le classement</a></div>
+        <div class="u24 bandbtns"><button class="btn btn-primary" data-propose="">${ic('plus')}Proposer un code promo</button>${ccAddBtn('btn btn-ghost')}<a class="btn btn-ghost" href="#/classement">${ic('badge')}Voir le classement</a></div>
       </div>
       <div class="band pro">
         <span class="u1 deco">${PALM_SMALL}</span>
@@ -1185,7 +1191,7 @@ const textKey=s=>key(s).replace(/[^a-z0-9]+/g,'');
 // Code retiré peu après sa publication, ou signalé comme ne fonctionnant pas : pénalité.
 const badCode=c=>flagged(c)||(c.status==='retire'&&c.updatedAt-c.addedAt<RULES.badDays*DAY);
 let PTS=null;
-const ptsKey=()=>[baseCodes.length,VOTES.length,MOROS.length,COMMENTS.length,LIKES.length,REPORTS.length,PARRAINAGES.length,RELEVES.length,CONFIRMS.length,Object.keys(PRICE_HIDDEN).join(),Object.keys(EXCLUS).join(),Object.values(MODERATION).join(),VOTES.map(v=>v.dir[0]).join(''),MOROS.map(v=>v.dir[2]).join('')].join('|');
+const ptsKey=()=>[CONCOURS.length,CONCOURS.filter(c=>c.status==='retire').length,CC_REPORTS.length,baseCodes.length,VOTES.length,MOROS.length,COMMENTS.length,LIKES.length,REPORTS.length,PARRAINAGES.length,RELEVES.length,CONFIRMS.length,Object.keys(PRICE_HIDDEN).join(),Object.keys(EXCLUS).join(),Object.values(MODERATION).join(),VOTES.map(v=>v.dir[0]).join(''),MOROS.map(v=>v.dir[2]).join('')].join('|');
 function pointsEngine(){
   const k=ptsKey(); if(PTS&&PTS.k===k) return PTS;
   const now=Date.now(), codes=allCodes(), byId={};
@@ -1217,6 +1223,18 @@ function pointsEngine(){
     const earn=Math.min(c.verified?+c.addedAt:Infinity,ok?+ok.at:Infinity,+c.addedAt+RULES.codeWaitH*36e5);
     if(earn>now){ pending[c.by]=(pending[c.by]||0)+RULES.penalty; return; }
     add(c.by,new Date(earn),10,'code');
+  });
+  // Concours ajoutés : 20 pts 48 h après la publication, s'il n'est ni retiré ni masqué ; doublons et plus de 3 par jour sans points.
+  const ccFirst={}, perDayCc={};
+  CONCOURS.slice().sort((a,z)=>a.at-z.at).forEach(c=>{ const kk=ccKey(c.link); if(kk&&!ccFirst[kk]) ccFirst[kk]=c.id; });
+  CONCOURS.filter(c=>c.by&&!c.official&&c.link).sort((a,z)=>a.at-z.at).forEach(c=>{
+    if(c.status==='retire'||ccHidden(c)){ flag(c.by,'Concours retiré ou signalé'); return; }
+    if(ccFirst[ccKey(c.link)]!==c.id){ flag(c.by,'Doublon de concours'); return; }
+    const dk=c.by+'|'+dayKey(c.at); perDayCc[dk]=(perDayCc[dk]||0)+1;
+    if(perDayCc[dk]>RULES.codesPerDay){ flag(c.by,'Plus de '+RULES.codesPerDay+' concours en un jour'); return; }
+    const earn=+c.at+RULES.codeWaitH*36e5;
+    if(earn>now){ pending[c.by]=(pending[c.by]||0)+CC_POINTS; return; }
+    add(c.by,new Date(earn),CC_POINTS,'concours');
   });
   const rewarded=c=>c&&c.by&&(c.status==='valide'||c.status==='retire')&&!badCode(c);
   votes.forEach(v=>{ const c=byId[v.code]; if(v.dir==='up'&&rewarded(c)) give(v.owner,c.by,v.at,1,'fonctionne'); });
@@ -1261,7 +1279,7 @@ function pointsEngine(){
   PARRAINAGES.forEach(x=>{
     const e=ev[x.filleul]||[], n=kind=>e.filter(y=>y.k===kind).length;
     if(EXCLUS[x.filleul]||!first[x.filleul]||now-first[x.filleul]<RULES.trustDays*DAY) return;
-    if(!(n('code')||n('commentaire')||n('prix')||n('avis')>=3)) return;
+    if(!(n('code')||n('concours')||n('commentaire')||n('prix')||n('avis')>=3)) return;
     activeF.add(x.filleul);
     const at=new Date(Math.max(+x.at,+first[x.filleul]+RULES.trustDays*DAY)), mk=x.parrain+'|'+monthKey(at);
     perMonthRef[mk]=(perMonthRef[mk]||0)+1;
@@ -1379,9 +1397,10 @@ function pageProfile(){
     </div>
     <div class="stack">
       <a class="btn btn-wa" href="${waHref(`Je suis « ${lv.name} » sur Bonszahé avec ${s.points} points 🔥 Rejoins la communauté des bons plans de Mayotte 👉 ${location.origin}/`)}" target="_blank" rel="noopener">Partager mon niveau sur WhatsApp</a>
-      <div class="quick"><a href="#/alertes">🔔<span>Mes alertes${MINE.alerts.length?' ('+MINE.alerts.length+')':''}</span></a><a href="#/demandes">🙋<span>Demandes</span></a><a href="#/recompenses">🎁<span>Récompenses</span></a>${isAdmin()?'<a href="#/controle">🛡️<span>Contrôle</span></a>':''}</div>
+      <div class="quick"><a href="#/alertes">🔔<span>Mes alertes${MINE.alerts.length?' ('+MINE.alerts.length+')':''}</span></a><a href="#/demandes">🙋<span>Demandes</span></a><a href="#/concours">🎉<span>Concours</span></a><a href="#/recompenses">🎁<span>Récompenses</span></a>${isAdmin()?'<a href="#/controle">🛡️<span>Contrôle</span></a>':''}</div>
       ${installCard()}
       ${referralCard()}
+      ${myConcoursBlock()}
       <div><div class="head"><h2>Mes badges</h2><a class="link" href="#/classement">Voir le classement</a></div>${badgeGrid(s)}</div>
       <div>
         <div class="head"><h2>Mes codes partagés</h2><button class="btn btn-sun btn-sm" data-propose="">${ic('plus')}Proposer</button></div>
@@ -2672,6 +2691,7 @@ const POINTS_RULES=`<ul>
   <li><strong>2 pts par Moro 🔥, 1 pt par « fonctionne » et par « j’aime » reçus</strong>, uniquement de la part de membres inscrits depuis au moins 7 jours. Un même membre peut vous faire gagner 5 pts par mois au maximum, et un commentaire rapporte au plus 5 « j’aime ».</li>
   <li><strong>1 pt par avis donné</strong> (Moro/Maji ou « ça marche »), 5 par jour au maximum, jamais sur vos propres codes.</li>
   <li><strong>1 pt par commentaire</strong> d’au moins 20 caractères, 5 par jour au maximum ; un commentaire recopié ne compte pas.</li>
+  <li><strong>20 pts par concours ajouté</strong> sur la page Concours, crédités 48 h après sa publication s’il n’est ni signalé ni retiré. 3 concours par jour au maximum ; un concours déjà ajouté (même lien) ne rapporte rien.</li>
   <li><strong>2 pts par prix signalé</strong> sur la page Prix à Mayotte, dès qu’un autre membre le confirme (5 relevés récompensés par jour).</li>
   <li><strong>15 pts par filleul actif</strong> : inscrit depuis au moins 7 jours, avec un code publié, 3 avis ou un commentaire. 5 filleuls récompensés par mois au maximum.</li>
 </ul>`;
@@ -2738,6 +2758,7 @@ function pageControle(){
     <div class="head u13"><h2>Classement provisoire de ${monthName(k)}</h2></div>
     ${boardRows(cur,true,k)}
     <div class="u13">${radarCard(null,'📡 Radar des besoins : toute l’île')}</div>
+    ${concoursAudit()}
     ${pricesAudit()}
     ${hoursAudit()}
     <div class="head u13"><h2>Membres exclus</h2></div>
@@ -2861,6 +2882,198 @@ function syncTabbar(){
   a.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>${label}`;
 }
 
+/* ---------- Concours (Instagram, Facebook, TikTok…) ---------- */
+// Collection Wix « Concours » : ajoutés par les membres (publiés tout de suite), retirés par l'administrateur.
+// Bonszahé n'organise pas ces concours : chaque fiche renvoie vers la publication officielle.
+// « ParticipationsConcours » : étapes cochées par chaque membre (privé).
+const CC_POINTS=20, CC_MASK=2;
+const CC_NETS={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',snapchat:'Snapchat',autre:'Réseau social'};
+function ccNetOf(url){
+  const h=hostOf(url||'');
+  if(/(^|\.)instagram\.com$|(^|\.)instagr\.am$/.test(h)) return 'instagram';
+  if(/(^|\.)facebook\.com$|(^|\.)fb\.com$|(^|\.)fb\.watch$|(^|\.)fb\.me$/.test(h)) return 'facebook';
+  if(/(^|\.)tiktok\.com$/.test(h)) return 'tiktok';
+  if(/(^|\.)snapchat\.com$/.test(h)) return 'snapchat';
+  return 'autre';
+}
+const ccKey=url=>String(url||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
+function ccFrom(x,idToSlug){
+  const link=/^https:\/\//.test(x.lien||'')?x.lien:'';
+  const steps=String(x.etapes||'').split(/\r?\n/).map(s=>s.replace(/^[\s\-•*\d.)]+/,'').trim()).filter(Boolean).slice(0,8);
+  return {id:x._id,lot:String(x.lot||'').slice(0,90),link,net:CC_NETS[x.reseau]?x.reseau:ccNetOf(link),biz:idToSlug[refId(x.entreprise)]||'',org:String(x.organisateur||'').slice(0,60),
+    end:dateFrom(x.dateFin),draw:dateFrom(x.dateTirage),steps,cond:String(x.conditions||'').slice(0,240),status:key(x.statut).includes('retir')?'retire':'publie',
+    official:x.officiel===true&&x._owner===ADMIN_ID,by:x._owner||'',byName:x.contributeurNom||'',at:stamp(x._createdDate),raw:x};
+}
+const ccReports=id=>CC_REPORTS.filter(r=>r.concours===id);
+const ccHidden=c=>{ const r=ccReports(c.id), b=c.biz&&bizBy(c.biz); return r.some(x=>x.owner===ADMIN_ID||(b&&b.owners.includes(x.owner)))||new Set(r.map(x=>x.owner)).size>=CC_MASK; };
+const ccLive=c=>c&&c.link&&c.lot&&c.end&&c.end>=TODAY&&c.status!=='retire'&&!ccHidden(c);
+const activeConcours=()=>CONCOURS.filter(ccLive).sort((a,z)=>a.end-z.end||z.at-a.at);
+const ccBy=id=>CONCOURS.find(c=>c.id===id);
+const ccLeft=c=>Math.round((c.end-TODAY)/DAY);
+const ccLeftLabel=c=>{ const n=ccLeft(c); return n<=0?'Dernier jour':n===1?'Fin demain':`Fin dans ${n} j`; };
+const ccLeftCls=c=>ccLeft(c)<=1?'no':ccLeft(c)<=3?'wait':'ok';
+const ccDay=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace(/\./g,'');
+const ccLot=c=>esc(c.lot).replace(/ (€|%)/g,'&nbsp;$1');
+const ccOrg=c=>c.biz?bizBy(c.biz).name:(c.org||'Organisateur à confirmer');
+const ccBonus=s=>/^bonus\b/i.test(s);
+// Progression du membre : étapes cochées, et « participé » quand toutes les étapes obligatoires le sont.
+function ccMine(c){
+  const m=MINE.cc&&MINE.cc[c.id]; const done=new Set(m?m.done:[]);
+  const need=c.steps.map((s,i)=>i).filter(i=>!ccBonus(c.steps[i]));
+  const participe=m?(c.steps.length?need.length>0&&need.every(i=>done.has(i)):!!m.participe):false;
+  return {row:m&&m.row,done,participe,started:!!m&&(done.size>0||!!m.participe),need};
+}
+const ccNetPill=c=>`<span class="pill ccnet ccnet-${c.net}">${CC_NETS[c.net]}</span>`;
+function ccStatus(c){
+  if(!me()) return '';
+  const m=ccMine(c); if(m.participe) return '<span class="pill ok">Participé ✓</span>';
+  if(m.started&&c.steps.length){ const left=m.need.filter(i=>!m.done.has(i)).length; return left?`<span class="pill wait">${plural(left,'étape restante','étapes restantes')}</span>`:''; }
+  return '';
+}
+function ccCard(c){
+  const m=me()?ccMine(c):null;
+  const pct=m&&c.steps.length?Math.round(c.steps.filter((s,i)=>m.done.has(i)).length/c.steps.length*100):0;
+  return `<article class="cccard${c.official?' ccoff':''}">
+    <div class="cctop">${c.official?'<span class="pill ccoffpill">Concours officiel Bonszahé</span>':ccNetPill(c)}<span class="pill ${ccLeftCls(c)}">${ccLeftLabel(c)}</span></div>
+    <h3><a href="#/concours/${encodeURIComponent(c.id)}">${ccLot(c)}</a></h3>
+    <p class="muted ccmeta">${esc(ccOrg(c))} · fin ${ccDay(c.end)}${c.draw?` · tirage ${ccDay(c.draw)}`:''}</p>
+    ${m&&m.started&&c.steps.length?`<div class="ccbar" aria-hidden="true"><span style="width:${pct}%"></span></div>`:''}
+    <div class="ccacts">${ccStatus(c)}<a class="btn btn-primary btn-sm" href="#/concours/${encodeURIComponent(c.id)}">${m&&m.participe?'Voir':'Participer'}</a></div>
+  </article>`;
+}
+const ccAddBtn=(cls='btn btn-sun')=>`<button class="${cls}" data-ccadd="">${ic('plus')}Ajouter un concours <span class="ccpts">+${CC_POINTS} pts</span></button>`;
+// Rappel : journée entière le dernier jour du concours.
+function ccIcs(c){
+  const d=x=>isoDay(x).replace(/-/g,''), end=new Date(c.end); end.setDate(end.getDate()+1);
+  const clean=t=>String(t||'').replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,' ');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bonszahe//FR','BEGIN:VEVENT',`UID:concours-${c.id}@bonszahe.com`,`DTSTAMP:${d(TODAY)}T000000Z`,`DTSTART;VALUE=DATE:${d(c.end)}`,`DTEND;VALUE=DATE:${d(end)}`,
+    `SUMMARY:${clean('Dernier jour pour participer : '+c.lot)}`,`DESCRIPTION:${clean(ccOrg(c)+' · '+c.link)}`,'BEGIN:VALARM','TRIGGER:-PT12H','ACTION:DISPLAY',`DESCRIPTION:${clean('Concours : '+c.lot)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);
+}
+// Pastille sur « Profil » : concours suivis, pas terminés, qui finissent aujourd'hui ou demain.
+const ccAlerts=()=>me()?activeConcours().filter(c=>{ const m=ccMine(c); return m.started&&!m.participe&&ccLeft(c)<=1; }):[];
+
+function pageConcours(params){
+  const net=CC_NETS[params.get('r')]?params.get('r'):'', soon=params.get('fin')==='3';
+  const all=activeConcours(), official=all.filter(c=>c.official);
+  const list=all.filter(c=>!c.official&&(!net||c.net===net)&&(!soon||ccLeft(c)<=3));
+  const chip=(href,label,on)=>`<a class="chip" href="#/concours${href}" aria-pressed="${on}">${label}</a>`;
+  return `<div class="wrap">
+    <div class="pagehead"><h1>🎉 Concours à Mayotte</h1><p class="muted">Les concours Instagram, Facebook et TikTok des entreprises de l’île, triés par date de fin. Bonszahé n’organise pas ces concours : chaque fiche renvoie vers la publication officielle.</p></div>
+    <div class="cchead">${ccAddBtn()}${me()?`<a class="btn btn-ghost" href="#/profil">Mes concours</a>`:''}</div>
+    ${official.length?`<div class="ccgrid ccofficial">${official.map(ccCard).join('')}</div>`:''}
+    <div class="chips" role="group" aria-label="Filtrer les concours">
+      ${chip('','Tous',!net&&!soon)}${['instagram','facebook','tiktok'].map(n=>chip('?r='+n,CC_NETS[n],net===n)).join('')}${chip('?fin=3','Fin dans 3 jours ou moins',soon)}
+    </div>
+    ${list.length?`<div class="ccgrid">${list.map(ccCard).join('')}</div>`:
+      `<div class="u5">${empty(all.length?'Aucun concours pour ce filtre':'Aucun concours en cours pour le moment','Vous avez vu un concours sur Instagram, Facebook ou TikTok ? Ajoutez-le : toute l’île pourra participer, et vous gagnez des points.',ccAddBtn())}</div>`}
+    <div class="band community u13">
+      <div><h2>Un concours vu sur les réseaux ?</h2><p>Ajoutez le lien de la publication, le lot et la date de fin. Il est publié tout de suite avec votre pseudo, et vous rapporte ${CC_POINTS} points 48 h plus tard s’il n’est pas signalé.</p></div>
+      <div class="bandbtns">${ccAddBtn('btn btn-primary')}<a class="btn btn-ghost" href="#/classement">${ic('badge')}Voir le classement</a></div>
+    </div>
+    <div class="u8"></div>
+  </div>`;
+}
+function pageConcoursDetail(id){
+  const c=ccBy(id);
+  if(!c||!ccLive(c)) return notFound('Ce concours est terminé','Il a pris fin ou a été retiré. Découvrez les concours encore en cours.','<a class="btn btn-primary" href="#/concours">Voir les concours</a>','#/concours');
+  const b=c.biz&&bizBy(c.biz), m=me()?ccMine(c):{done:new Set(),participe:false,need:[]};
+  const doneN=c.steps.filter((s,i)=>m.done.has(i)).length, pct=c.steps.length?Math.round(doneN/c.steps.length*100):0;
+  const netName=CC_NETS[c.net];
+  return `<div class="wrap ccpage">
+    ${backBtn('#/concours','Concours')}
+    <div class="cctop">${c.official?'<span class="pill ccoffpill">Concours officiel Bonszahé</span>':ccNetPill(c)}<span class="pill ${ccLeftCls(c)}">${ccLeftLabel(c)}</span><span class="muted">fin le ${ccDay(c.end)}${c.draw?` · tirage le ${ccDay(c.draw)}`:''}</span></div>
+    <h1 class="cctitle">${ccLot(c)}</h1>
+    <div class="ccgrid2">
+      <div class="stack">
+        <div class="card ccorg">${b?logo(b):''}<div class="grow"><small class="muted">Organisé par</small><strong>${esc(ccOrg(c))}</strong></div>${b?`<a class="link" href="#/entreprises/${b.slug}">Voir la fiche</a>`:''}</div>
+        <a class="btn btn-primary ccgo ccmob" href="${esc(c.link)}" target="_blank" rel="noopener nofollow">Participer sur ${esc(netName)} ${ic('ext')}</a>
+        ${c.steps.length?`<div class="card">
+          <div class="head"><h2 class="cch2">Ma progression</h2><span class="muted">${doneN} / ${c.steps.length} étape${c.steps.length>1?'s':''}</span></div>
+          <div class="ccbar big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+          <div class="ccsteps">${c.steps.map((s,i)=>`<button class="ccstep" data-ccstep="${esc(c.id)}" data-i="${i}" aria-pressed="${m.done.has(i)}"><span class="ccbox">${m.done.has(i)?ic('check'):''}</span><span>${esc(s)}</span></button>`).join('')}</div>
+          <p class="note">${me()?(m.participe?'Bravo, vous avez fait toutes les étapes. Bonne chance pour le tirage !':'Cochez chaque étape une fois faite sur '+netName+' : vous la retrouvez dans « Mes concours ».'):'Connectez-vous pour cocher les étapes et suivre vos participations.'}</p>
+        </div>`:`<div class="card"><h2 class="cch2">Pour participer</h2><p class="muted u10">Les étapes sont indiquées sur la publication ${esc(netName)}.</p>
+          <button class="btn ${m.participe?'btn-ghost':'btn-sun'} btn-sm u10" data-ccdone="${esc(c.id)}" aria-pressed="${m.participe}">${m.participe?ic('check')+'J’ai participé':'Marquer comme « J’ai participé »'}</button></div>`}
+        ${c.cond?`<p class="ccnote">${esc(c.cond)}</p>`:''}
+      </div>
+      <div class="stack ccside">
+        <a class="btn btn-primary ccgo" href="${esc(c.link)}" target="_blank" rel="noopener nofollow">Participer sur ${esc(netName)} ${ic('ext')}</a>
+        <a class="btn btn-ghost" href="${ccIcs(c)}" download="concours-${esc(slugify(c.lot)||'bonszahe')}.ics">${ic('clock')}Me rappeler le dernier jour</a>
+        <a class="btn btn-wa" href="${waHref(`🎉 Concours à Mayotte : ${c.lot} (${ccOrg(c)}), jusqu’au ${ccDay(c.end)} 👉 ${location.origin}/concours/${encodeURIComponent(c.id)}`)}" target="_blank" rel="noopener">Partager sur WhatsApp</a>
+        <button class="linkbtn link" data-ccreport="${esc(c.id)}">Signaler : concours terminé ou faux</button>
+        <p class="note">Bonszahé n’organise pas ce concours et n’est pas lié à ${esc(netName)}. Le lien mène à la publication officielle.${c.byName?` Ajouté par <strong>${esc(c.byName)}</strong> le ${fmt(c.at)}.`:''}</p>
+      </div>
+    </div>
+    <div class="u8"></div>
+  </div>`;
+}
+function homeConcours(){
+  const list=activeConcours(); if(!list.length) return '';
+  const soon=list.some(c=>ccLeft(c)<=7);
+  return `<section class="block ccband">
+    <div class="wrap">
+      <div class="head"><div><h2>🎉 Concours : ${soon?'dernière chance':'en ce moment'}</h2><p class="muted">${soon?'Ils se terminent bientôt. Participez avant le tirage.':'Les concours des entreprises de l’île sur les réseaux.'}</p></div><a class="link" href="#/concours">Tout voir</a></div>
+      <div class="rail ccrail">${list.slice(0,6).map(ccCard).join('')}</div>
+    </div>
+  </section>`;
+}
+function myConcoursBlock(){
+  const act=activeConcours(), mine=act.filter(c=>ccMine(c).started), done=mine.filter(c=>ccMine(c).participe).length;
+  const added=CONCOURS.filter(c=>c.by===me().id).length;
+  return `<div id="mes-concours">
+    <div class="head"><h2>Mes concours</h2><a class="link" href="#/concours">Tous les concours</a></div>
+    <div class="stats four ccstats">
+      <div class="stat"><b>${mine.length}</b><span>Suivis</span></div>
+      <div class="stat"><b>${done}</b><span>Participés</span></div>
+      <div class="stat"><b>${added}</b><span>Ajoutés</span></div>
+      <div class="stat"><b>${act.length}</b><span>En cours</span></div>
+    </div>
+    ${mine.length?`<div class="ccgrid u10">${mine.map(ccCard).join('')}</div>`:`<p class="muted u10">Cochez les étapes d’un concours pour le retrouver ici, avec un rappel avant la fin.</p>`}
+    <div class="u10">${ccAddBtn('btn btn-sun btn-sm')}</div>
+  </div>`;
+}
+function concoursAudit(){
+  const list=CONCOURS.filter(c=>c.status!=='retire'&&c.end&&c.end>=inDays(-30)).sort((a,z)=>z.at-a.at);
+  return `<div class="head u13"><div><h2>Concours</h2><p class="muted">${activeConcours().length} en ligne. Un concours est masqué après ${CC_MASK} signalements de membres différents, ou un seul de votre part ou de l’entreprise.</p></div></div>
+    ${list.length?`<div class="list">${list.map(c=>`<div class="li"><div class="grow"><a class="link" href="#/concours/${encodeURIComponent(c.id)}"><strong>${esc(c.lot)}</strong></a><small>${esc(ccOrg(c))} · ${CC_NETS[c.net]} · fin ${ccDay(c.end)} · ajouté par ${esc(c.byName||memberName(c.by))}${ccReports(c.id).length?` · ⚠️ ${ccReports(c.id).length} signalement(s) : ${ccReports(c.id).map(r=>esc(r.motif||'sans motif')).join(', ')}`:''}${ccLive(c)?'':' · masqué ou terminé'}</small></div><button class="btn btn-ghost btn-sm" data-ccretire="${esc(c.id)}">Retirer</button></div>`).join('')}</div>`:'<p class="muted">Aucun concours pour le moment.</p>'}`;
+}
+function concoursDialog(){
+  if(!requireLogin('Connectez-vous pour ajouter un concours : il sera publié avec votre pseudo et vous rapportera des points.',()=>concoursDialog())) return;
+  const min=isoDay(TODAY);
+  openDialog(`<header><div><h2 id="dlgTitle">Ajouter un concours</h2><p class="u14 note">Publié tout de suite sous le pseudo <strong>${esc(me().name)}</strong>. ${CC_POINTS} points 48 h plus tard, s’il n’est pas signalé.</p></div><button class="iconbtn" data-close aria-label="Fermer">${ic('x')}</button></header>
+  <form class="form" id="concoursForm">
+    <label>Lien de la publication<input name="lien" type="url" required placeholder="https://www.instagram.com/p/…" inputmode="url"></label>
+    <label>Lot à gagner<input name="lot" required maxlength="90" placeholder="Ex. Un bon d’achat de 100 €"></label>
+    <label>Organisé par<select name="biz"><option value="">Une entreprise qui n’est pas dans l’annuaire</option>${[...B].sort((a,z)=>a.name.localeCompare(z.name,'fr')).map(x=>`<option value="${x.slug}">${esc(x.name)}</option>`).join('')}</select></label>
+    <label class="ccorgfield">Nom de l’organisateur <span class="opt">(si pas dans la liste)</span><input name="org" maxlength="60" placeholder="Ex. le nom du compte Instagram"></label>
+    <div class="two">
+      <label>Date de fin<input name="fin" type="date" required min="${min}"></label>
+      <label>Date du tirage <span class="opt">(facultatif)</span><input name="tirage" type="date" min="${min}"></label>
+    </div>
+    <label>Étapes pour participer <span class="opt">(une par ligne)</span><textarea name="etapes" rows="4" placeholder="S’abonner au compte&#10;Aimer la publication&#10;Identifier 2 amis en commentaire&#10;Bonus : partager en story"></textarea></label>
+    <label>Conditions <span class="opt">(facultatif)</span><input name="cond" maxlength="240" placeholder="Ex. Réservé à Mayotte, 18 ans et plus"></label>
+    <button class="btn btn-primary" type="submit">Publier le concours</button>
+  </form>`);
+}
+function ccReportDialog(id){
+  const c=ccBy(id); if(!c) return;
+  openDialog(`<header><div><h2 id="dlgTitle">Signaler ce concours</h2><p class="u14 note">${esc(c.lot)}. Il est masqué après ${CC_MASK} signalements de membres différents.</p></div><button class="iconbtn" data-close aria-label="Fermer">${ic('x')}</button></header>
+  <form class="form" id="ccReportForm" data-id="${esc(id)}">
+    <div class="radios">${['Concours terminé','Faux concours ou arnaque','Lien qui ne marche pas','Autre problème'].map((m,i)=>`<label class="radio"><input type="radio" name="motif" value="${m}"${i?'':' checked'}> ${m}</label>`).join('')}</div>
+    <button class="btn btn-primary" type="submit">Envoyer le signalement</button>
+  </form>`);
+}
+async function ccSave(c,done,participe){
+  const data={concours:c.id,etapes:[...done].sort((a,z)=>a-z).join(','),participe:!!participe};
+  const cur=MINE.cc[c.id];
+  MINE.cc[c.id]={row:cur&&cur.row,done:[...done],participe:!!participe};
+  try{
+    if(cur&&cur.row) await call('PUT',`/wix-data/v2/items/${encodeURIComponent(cur.row)}`,{dataCollectionId:'ParticipationsConcours',dataItem:{id:cur.row,data}});
+    else{ const r=await sendToWix('ParticipationsConcours',data); MINE.cc[c.id].row=r.dataItem&&r.dataItem.id; }
+  }catch(err){ if(cur) MINE.cc[c.id]=cur; else delete MINE.cc[c.id]; throw err; }
+}
+
 /* ---------- Routeur ---------- */
 const app=document.getElementById('app');
 let lastDeal='';
@@ -2891,6 +3104,8 @@ function route(){
   else if(p==='mentions-legales'){ html=pageMentions(); title='Mentions légales | Bonszahé'; }
   else if(p==='confidentialite'){ html=pagePrivacy(); title='Politique de confidentialité | Bonszahé'; }
   else if(p==='tendances'){ html=pageTrends(params); title='Tendances : les bons plans qui chauffent | Bonszahé'; }
+  else if(p==='concours'&&parts[1]){ const id=decodeURIComponent(parts[1]); html=pageConcoursDetail(id); nav='home'; const c=ccBy(id); if(c) title=`Concours : ${c.lot} | Bonszahé`; }
+  else if(p==='concours'){ html=pageConcours(params); nav='home'; title='Concours à Mayotte : Instagram, Facebook, TikTok | Bonszahé'; }
   else if(p==='evenements'){ html=pageEvents(params); title='Événements à Mayotte | Bonszahé'; }
   else if(p==='blog'&&!parts[1]&&(params.get('post')||new URLSearchParams(location.search).get('post'))){ const sl=params.get('post')||new URLSearchParams(location.search).get('post'); history.replaceState(null,'',PATHMODE?'/blog/'+encodeURIComponent(sl):location.pathname+'#/blog/'+encodeURIComponent(sl)); return route(); }
   else if(p==='blog'&&parts[1]){ const a=artBy(decodeURIComponent(parts[1])); html=pageArticle(a); nav='blog'; title=a?`${a.title} | Bonszahé`:'Article introuvable | Bonszahé'; }
@@ -2914,7 +3129,7 @@ function route(){
   syncTabbar();
   document.querySelectorAll('[data-nav]').forEach(a=>{ a.getAttribute('data-nav')===nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); });
   document.getElementById('loginBtn').textContent=me()?me().name:'Connexion';
-  const nAlert=p==='alertes'?0:alertDeals(true).length+alertCatalogues(true).length+dmReplyAlerts(true).length;
+  const nAlert=p==='alertes'?0:alertDeals(true).length+alertCatalogues(true).length+dmReplyAlerts(true).length+ccAlerts().length;
   document.querySelectorAll('#loginBtn,.bottomnav a[data-nav="profil"]').forEach(el=>nAlert?el.setAttribute('data-alert',nAlert>9?'9+':nAlert):el.removeAttribute('data-alert'));
   if(p==='profil') drawPro();
   if(p==='carte') drawMap();
@@ -3183,6 +3398,25 @@ document.addEventListener('click',async e=>{
   }
   else if(t.dataset.commune){ selectCommune(t.dataset.commune); }
   else if(t.dataset.evt){ eventDialog(t.dataset.evt); }
+  else if(t.dataset.ccadd!==undefined){ concoursDialog(); }
+  else if(t.dataset.ccreport){ if(!requireLogin('Connectez-vous pour signaler un concours.',()=>ccReportDialog(t.dataset.ccreport))) return; ccReportDialog(t.dataset.ccreport); }
+  else if(t.dataset.ccstep||t.dataset.ccdone){
+    const c=ccBy(t.dataset.ccstep||t.dataset.ccdone); if(!c) return;
+    if(!requireLogin('Connectez-vous pour suivre vos participations aux concours.',()=>refresh())) return;
+    const m=ccMine(c), done=new Set(m.done); let part=!!(MINE.cc[c.id]&&MINE.cc[c.id].participe);
+    if(t.dataset.ccstep){ const i=+t.dataset.i; done.has(i)?done.delete(i):done.add(i); part=c.steps.length?m.need.length>0&&m.need.every(x=>done.has(x)):part; }
+    else part=!part;
+    t.disabled=true;
+    try{ await ccSave(c,done,part); refresh(); if(part&&!m.participe) toast('🎉 Bravo, vous avez participé ! Bonne chance pour le tirage.'); }
+    catch(err){ console.warn(err); t.disabled=false; toast(err.status===401||err.status===403?'Session expirée : reconnectez-vous.':'Enregistrement impossible. Réessayez.'); }
+  }
+  else if(t.dataset.ccretire&&isAdmin()){
+    const c=ccBy(t.dataset.ccretire); if(!c||!confirm('Retirer ce concours du site ?')) return;
+    t.disabled=true;
+    const data={}; Object.keys(c.raw).forEach(k=>{ if(k[0]!=='_') data[k]=c.raw[k]; }); data.statut='Retiré';
+    try{ await call('PUT',`/wix-data/v2/items/${encodeURIComponent(c.id)}`,{dataCollectionId:'Concours',dataItem:{id:c.id,data}}); c.status='retire'; c.raw.statut='Retiré'; PTS=null; refresh(); toast('Concours retiré.'); }
+    catch(err){ console.warn(err); t.disabled=false; toast('Retrait impossible. Réessayez.'); }
+  }
   else if(t.dataset.proposeoffer!==undefined){ proposeTF=''; proposeDialog(t.dataset.proposeoffer,'offre'); }
   else if(t.dataset.propose!==undefined){ proposeTF=t.dataset.tf||''; proposeDialog(t.dataset.propose); }
   else if(t.dataset.claim!==undefined){ claimDialog(t.dataset.claim); }
@@ -3334,6 +3568,30 @@ document.addEventListener('submit',async e=>{
       pendingState=null;
       await afterAuth(res,btn,'Valider');
     }catch(ex){ console.warn(ex); const el=document.getElementById('authErr'); if(el) el.textContent=authError(ex); btn.disabled=false; btn.textContent='Valider'; }
+  }
+  else if(f.id==='concoursForm'){
+    e.preventDefault(); if(!me()) return;
+    const d=Object.fromEntries(new FormData(f));
+    const lien=String(d.lien||'').trim(), lot=String(d.lot||'').trim().slice(0,90), org=String(d.org||'').trim().slice(0,60);
+    if(!/^https:\/\//.test(lien)){ toast('Collez le lien complet de la publication (il commence par https://).'); return; }
+    if(!d.biz&&!org){ toast('Indiquez qui organise le concours.'); return; }
+    if(d.tirage&&d.tirage<d.fin){ toast('La date du tirage ne peut pas être avant la date de fin.'); return; }
+    const dup=activeConcours().find(c=>ccKey(c.link)===ccKey(lien)); if(dup){ dlg.close(); toast('Ce concours est déjà sur Bonszahé. Merci !'); go('#/concours/'+encodeURIComponent(dup.id)); return; }
+    const btn=f.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Publication…';
+    const data={lot,lien,reseau:ccNetOf(lien),entreprise:d.biz?(bizId[d.biz]||''):'',organisateur:d.biz?'':org,dateFin:d.fin,dateTirage:d.tirage||'',etapes:String(d.etapes||'').trim().slice(0,800),conditions:String(d.cond||'').trim(),statut:'Publié',officiel:false,contributeurId:me().id,contributeurNom:me().name};
+    try{
+      const r=await sendToWix('Concours',data); const it=r.dataItem||{};
+      const c=ccFrom(Object.assign({},data,{_id:it.id||('tmp'+Date.now()),_owner:me().id,_createdDate:new Date().toISOString()}),Object.fromEntries(Object.entries(bizId).map(([s,i])=>[i,s])));
+      CONCOURS.push(c); PTS=null; dlg.close(); toast('Merci ! Le concours est en ligne.'); go('#/concours/'+encodeURIComponent(c.id));
+    }catch(err){ console.warn(err); btn.disabled=false; btn.textContent='Publier le concours'; toast(err.status===401||err.status===403?'Session expirée : reconnectez-vous.':'Envoi impossible pour le moment. Réessayez dans un instant.'); }
+  }
+  else if(f.id==='ccReportForm'){
+    e.preventDefault(); if(!me()) return;
+    const id=f.dataset.id, motif=String(new FormData(f).get('motif')||'');
+    if(CC_REPORTS.some(r=>r.concours===id&&r.owner===me().id)){ dlg.close(); toast('Vous avez déjà signalé ce concours. Merci !'); return; }
+    const btn=f.querySelector('button[type=submit]'); btn.disabled=true;
+    try{ const r=await sendToWix('Signalements',{concours:id,motif}); CC_REPORTS.push({id:r.dataItem&&r.dataItem.id,concours:id,motif,owner:me().id,at:new Date()}); PTS=null; dlg.close(); toast('Merci, le concours est signalé.'); refresh(); }
+    catch(err){ console.warn(err); btn.disabled=false; toast('Signalement impossible. Réessayez.'); }
   }
   else if(f.id==='proposeForm'){
     e.preventDefault(); if(!me()) return;
