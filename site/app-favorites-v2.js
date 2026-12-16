@@ -1227,7 +1227,7 @@ function pointsEngine(){
   // Concours ajoutés : 20 pts 48 h après la publication, s'il n'est ni retiré ni masqué ; doublons et plus de 3 par jour sans points.
   const ccFirst={}, perDayCc={};
   CONCOURS.slice().sort((a,z)=>a.at-z.at).forEach(c=>{ const kk=ccKey(c.link); if(kk&&!ccFirst[kk]) ccFirst[kk]=c.id; });
-  CONCOURS.filter(c=>c.by&&!c.official&&c.link).sort((a,z)=>a.at-z.at).forEach(c=>{
+  CONCOURS.filter(c=>c.by&&c.by!==ADMIN_ID&&!c.official&&c.link).sort((a,z)=>a.at-z.at).forEach(c=>{
     if(c.status==='retire'||ccHidden(c)){ flag(c.by,'Concours retiré ou signalé'); return; }
     if(ccFirst[ccKey(c.link)]!==c.id){ flag(c.by,'Doublon de concours'); return; }
     const dk=c.by+'|'+dayKey(c.at); perDayCc[dk]=(perDayCc[dk]||0)+1;
