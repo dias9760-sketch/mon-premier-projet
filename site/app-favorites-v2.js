@@ -2898,9 +2898,9 @@ function ccNetOf(url){
 }
 const ccKey=url=>String(url||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
 function ccFrom(x,idToSlug){
-  const link=/^https:\/\//.test(x.lien||'')?x.lien:'';
+  const link=/^https:\/\//.test(x.lien||'')?x.lien:'', game=/^https:\/\//.test(x.lienJeu||'')?x.lienJeu:'';
   const steps=String(x.etapes||'').split(/\r?\n/).map(s=>s.replace(/^[\s\-•*\d.)]+/,'').trim()).filter(Boolean).slice(0,8);
-  return {id:x._id,lot:String(x.lot||'').slice(0,90),link,net:CC_NETS[x.reseau]?x.reseau:ccNetOf(link),biz:idToSlug[refId(x.entreprise)]||'',org:String(x.organisateur||'').slice(0,60),
+  return {id:x._id,lot:String(x.lot||'').slice(0,90),link,game,net:CC_NETS[x.reseau]?x.reseau:ccNetOf(link),biz:idToSlug[refId(x.entreprise)]||'',org:String(x.organisateur||'').slice(0,60),
     end:dateFrom(x.dateFin),draw:dateFrom(x.dateTirage),steps,cond:String(x.conditions||'').slice(0,240),status:key(x.statut).includes('retir')?'retire':'publie',
     official:x.officiel===true&&x._owner===ADMIN_ID,by:x._owner||'',byName:x.contributeurNom||'',at:stamp(x._createdDate),raw:x};
 }
@@ -2923,6 +2923,8 @@ function ccMine(c){
   const participe=m?(c.steps.length?need.length>0&&need.every(i=>done.has(i)):!!m.participe):false;
   return {row:m&&m.row,done,participe,started:!!m&&(done.size>0||!!m.participe),need};
 }
+// Bouton principal : le jeu sur le site de l'entreprise s'il y en a un, sinon la publication.
+const ccGo=(c,cls)=>c.game?`<a class="btn btn-primary ccgo ${cls}" href="${esc(c.game)}" target="_blank" rel="noopener nofollow">Jouer sur ${esc(hostOf(c.game))} ${ic('ext')}</a>`:`<a class="btn btn-primary ccgo ${cls}" href="${esc(c.link)}" target="_blank" rel="noopener nofollow">Participer sur ${esc(CC_NETS[c.net])} ${ic('ext')}</a>`;
 const ccNetPill=c=>`<span class="pill ccnet ccnet-${c.net}">${CC_NETS[c.net]}</span>`;
 function ccStatus(c){
   if(!me()) return '';
@@ -2987,7 +2989,7 @@ function pageConcoursDetail(id){
     <div class="ccgrid2">
       <div class="stack">
         <div class="card ccorg">${b?logo(b):''}<div class="grow"><small class="muted">Organisé par</small><strong>${esc(ccOrg(c))}</strong></div>${b?`<a class="link" href="#/entreprises/${b.slug}">Voir la fiche</a>`:''}</div>
-        <a class="btn btn-primary ccgo ccmob" href="${esc(c.link)}" target="_blank" rel="noopener nofollow">Participer sur ${esc(netName)} ${ic('ext')}</a>
+        ${ccGo(c,'ccmob')}
         ${c.steps.length?`<div class="card">
           <div class="head"><h2 class="cch2">Ma progression</h2><span class="muted">${doneN} / ${c.steps.length} étape${c.steps.length>1?'s':''}</span></div>
           <div class="ccbar big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
@@ -2998,11 +3000,12 @@ function pageConcoursDetail(id){
         ${c.cond?`<p class="ccnote">${esc(c.cond)}</p>`:''}
       </div>
       <div class="stack ccside">
-        <a class="btn btn-primary ccgo" href="${esc(c.link)}" target="_blank" rel="noopener nofollow">Participer sur ${esc(netName)} ${ic('ext')}</a>
+        ${ccGo(c,'')}
+        ${c.game?`<a class="btn btn-ghost" href="${esc(c.link)}" target="_blank" rel="noopener nofollow">Voir la publication ${esc(netName)} ${ic('ext')}</a>`:''}
         <a class="btn btn-ghost" href="${ccIcs(c)}" download="concours-${esc(slugify(c.lot)||'bonszahe')}.ics">${ic('clock')}Me rappeler le dernier jour</a>
         <a class="btn btn-wa" href="${waHref(`🎉 Concours à Mayotte : ${c.lot} (${ccOrg(c)}), jusqu’au ${ccDay(c.end)} 👉 ${location.origin}/concours/${encodeURIComponent(c.id)}`)}" target="_blank" rel="noopener">Partager sur WhatsApp</a>
         <button class="linkbtn link" data-ccreport="${esc(c.id)}">Signaler : concours terminé ou faux</button>
-        <p class="note">Bonszahé n’organise pas ce concours et n’est pas lié à ${esc(netName)}. Le lien mène à la publication officielle.${c.byName?` Ajouté par <strong>${esc(c.byName)}</strong> le ${fmt(c.at)}.`:''}</p>
+        <p class="note">Bonszahé n’organise pas ce concours et n’est pas lié à ${esc(netName)}. ${c.game?'Les liens mènent à la publication et au jeu officiels.':'Le lien mène à la publication officielle.'}${c.byName?` Ajouté par <strong>${esc(c.byName)}</strong> le ${fmt(c.at)}.`:''}</p>
       </div>
     </div>
     <div class="u8"></div>
@@ -3044,6 +3047,7 @@ function concoursDialog(){
   openDialog(`<header><div><h2 id="dlgTitle">Ajouter un concours</h2><p class="u14 note">Publié tout de suite sous le pseudo <strong>${esc(me().name)}</strong>. ${CC_POINTS} points 48 h plus tard, s’il n’est pas signalé.</p></div><button class="iconbtn" data-close aria-label="Fermer">${ic('x')}</button></header>
   <form class="form" id="concoursForm">
     <label>Lien de la publication<input name="lien" type="url" required placeholder="https://www.instagram.com/p/…" inputmode="url"></label>
+    <label>Lien du jeu <span class="opt">(si on joue sur un site, facultatif)</span><input name="lienJeu" type="url" placeholder="https://…" inputmode="url"></label>
     <label>Lot à gagner<input name="lot" required maxlength="90" placeholder="Ex. Un bon d’achat de 100 €"></label>
     <label>Organisé par<select name="biz"><option value="">Une entreprise qui n’est pas dans l’annuaire</option>${[...B].sort((a,z)=>a.name.localeCompare(z.name,'fr')).map(x=>`<option value="${x.slug}">${esc(x.name)}</option>`).join('')}</select></label>
     <label class="ccorgfield">Nom de l’organisateur <span class="opt">(si pas dans la liste)</span><input name="org" maxlength="60" placeholder="Ex. le nom du compte Instagram"></label>
@@ -3572,13 +3576,15 @@ document.addEventListener('submit',async e=>{
   else if(f.id==='concoursForm'){
     e.preventDefault(); if(!me()) return;
     const d=Object.fromEntries(new FormData(f));
+    const lienJeu=String(d.lienJeu||'').trim();
+    if(lienJeu&&!/^https:\/\//.test(lienJeu)){ toast('Le lien du jeu doit commencer par https://.'); return; }
     const lien=String(d.lien||'').trim(), lot=String(d.lot||'').trim().slice(0,90), org=String(d.org||'').trim().slice(0,60);
     if(!/^https:\/\//.test(lien)){ toast('Collez le lien complet de la publication (il commence par https://).'); return; }
     if(!d.biz&&!org){ toast('Indiquez qui organise le concours.'); return; }
     if(d.tirage&&d.tirage<d.fin){ toast('La date du tirage ne peut pas être avant la date de fin.'); return; }
     const dup=activeConcours().find(c=>ccKey(c.link)===ccKey(lien)); if(dup){ dlg.close(); toast('Ce concours est déjà sur Bonszahé. Merci !'); go('#/concours/'+encodeURIComponent(dup.id)); return; }
     const btn=f.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Publication…';
-    const data={lot,lien,reseau:ccNetOf(lien),entreprise:d.biz?(bizId[d.biz]||''):'',organisateur:d.biz?'':org,dateFin:d.fin,dateTirage:d.tirage||'',etapes:String(d.etapes||'').trim().slice(0,800),conditions:String(d.cond||'').trim(),statut:'Publié',officiel:false,contributeurId:me().id,contributeurNom:me().name};
+    const data={lot,lien,lienJeu,reseau:ccNetOf(lien),entreprise:d.biz?(bizId[d.biz]||''):'',organisateur:d.biz?'':org,dateFin:d.fin,dateTirage:d.tirage||'',etapes:String(d.etapes||'').trim().slice(0,800),conditions:String(d.cond||'').trim(),statut:'Publié',officiel:false,contributeurId:me().id,contributeurNom:me().name};
     try{
       const r=await sendToWix('Concours',data); const it=r.dataItem||{};
       const c=ccFrom(Object.assign({},data,{_id:it.id||('tmp'+Date.now()),_owner:me().id,_createdDate:new Date().toISOString()}),Object.fromEntries(Object.entries(bizId).map(([s,i])=>[i,s])));
