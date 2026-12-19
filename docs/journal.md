@@ -292,3 +292,9 @@ Le 31 octobre, une autre session avait publié sa propre version (bloc « Offres
 - **Assistant IA** : la fonction serveur `functions/api/assistant.js` (Claude Haiku 5.5, clé dans le secret Cloudflare `ANTHROPIC_API_KEY`, 20 questions/jour/visiteur) est en ligne et testée. **L'affichage dans la loupe n'est pas publié** : Said préfère garder la recherche par mots pour le moment. Le code d'affichage (fonctions `qsAsk`, `qsCandidates`, `qsIaShow`, classe `.qs-ia`) est à refaire si on le reprend.
 - Compte Anthropic (Console) créé par Said avec 5 $ de crédit, recharge automatique désactivée.
 - 13 événements ajoutés (18 déc. → 16 janv.). Les 44 événements expirés restent dans le CMS (non supprimés, masqués automatiquement par le site).
+
+## 19 décembre 2026 : concours (suite)
+- v65 publiée (bonszahe.com + copie Wix, empreintes vérifiées : app 362073/5c143e36, index Wix 9322/db05ab09) : champ `lienJeu` dans `Concours` ; si rempli, gros bouton « Jouer sur <site> » + bouton secondaire « Voir la publication ». Champ « Lien du jeu » (facultatif) ajouté au formulaire des membres.
+- Copie Wix mise à jour avec `wix.headless.files.patch` (garde les autres fichiers). Note : l'index.html lu par `files.read` n'a pas la ligne `wix-site-script` (Wix l'ajoute à l'affichage) : c'est normal.
+- Concours ajoutés : Caribou Bébé (fin 25 déc, tirage 26), Meubles110 (jeu sur meubles110.yt, fin 1er janv, tirage du jour non daté), Blédina Mayotte (Facebook, fin 25 déc 18 h, tirage 28 déc ; pas dans l'annuaire).
+- À faire : renseigner `lienJeu` pour MY976 et Only Istawi (liens des jeux à demander à Said) ; Blédina, Beauty Success, MY976, Only, House of Leena à prospecter pour l'annuaire.
