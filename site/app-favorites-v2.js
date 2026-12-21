@@ -658,7 +658,11 @@ function pageHome(){
         </form>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="#/codes">Découvrir les bons plans</a>
-          <span>${plural(act.length,'bon plan en cours','bons plans en cours')}, ${B.length} entreprises${activeConcours().length?`, <a class="link" href="#/concours">${plural(activeConcours().length,'concours','concours')}</a>`:''}</span>
+        </div>
+        <div class="hero-stats">
+          <a class="hstat" href="#/codes"><b>${act.length}</b> ${act.length>1?'bons plans en cours':'bon plan en cours'}</a>
+          <a class="hstat" href="#/entreprises"><b>${B.length}</b> entreprises</a>
+          ${activeConcours().length?`<a class="hstat cc" href="#/concours">🎉 <b>${activeConcours().length}</b> concours</a>`:''}
         </div>
       </div>
       ${SCENE}

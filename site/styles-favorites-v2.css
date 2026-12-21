@@ -83,7 +83,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;backgroun
 .hero{position:relative;overflow:hidden;color:var(--lagon-700);background:linear-gradient(180deg,#FFE9CC 0%,#FFD29E 42%,#FFB27C 78%,#FF9A6C 100%)}
 .hero::before{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#FFE27A 0 45%,rgba(255,210,90,.45) 46% 60%,transparent 61%);pointer-events:none}
 @media (min-width:900px){.hero::before{display:none}}
-.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-top:40px;padding-bottom:84px;z-index:1}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-top:40px;padding-bottom:84px;z-index:2}
 @media (min-width:900px){.hero .wrap{grid-template-columns:1.2fr .8fr;align-items:end;padding-top:64px;padding-bottom:110px}}
 .hero h1{font-size:clamp(2.2rem,6.2vw,3.9rem);font-weight:800;max-width:15ch;letter-spacing:-.02em;color:#0B3A6E}
 .hero p.lead{margin-top:16px;font-size:1.12rem;max-width:40ch;color:#5B3A22;font-weight:500}
@@ -93,6 +93,11 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;backgroun
 .search .btn{padding:12px 16px}
 .hero-ctas{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .hero-ctas span{color:#5B3A22;font-size:.95rem;font-weight:500}
+.hero-stats{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+.hstat{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:7px 13px;border-radius:999px;background:rgba(255,248,238,.82);box-shadow:0 0 0 1px rgba(91,58,34,.12) inset;color:#5B3A22;font-size:.92rem;font-weight:600;text-decoration:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.hstat b{color:#0B3A6E;font-weight:800}
+.hstat.cc{background:#0B3A6E;color:#fff;box-shadow:none}.hstat.cc b{color:#FFB23F}
+.hstat:hover{transform:translateY(-1px)}
 .scene{display:none}
 @media (min-width:900px){.scene{display:block;width:100%;max-width:400px;justify-self:end;margin-bottom:-110px}}
 .scene .sunc{animation:rise 1.4s .1s ease-out both}
