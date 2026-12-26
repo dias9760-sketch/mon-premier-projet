@@ -204,3 +204,9 @@ Le 31 octobre, une autre session avait publié sa propre version (bloc « Offres
 | `site/index.html` | Numéro de version `?v=NN` |
 | `docs/contexte-projet-ia.md` | Présentation du projet pour une IA |
 | `README.md` | Fonctionnement technique et double publication |
+
+### 26/12/2026 : article soldes d'hiver 2027
+- Article « Soldes d’hiver 2027 à Mayotte : dates et conseils » enregistré dans le CMS (slug soldes-hiver-2027-mayotte, parution 28/12, empreinte vérifiée 7503 / 08cd46d7).
+- Dates officielles (service-public A15407, 23/12/2026) : du mer. 6 janv. 2027 à 8 h au mar. 9 fév. 2027 inclus, 5 semaines exceptionnellement (arrêté du 22/12/2026). Mayotte n'est pas dans la liste des exceptions : calendrier national.
+- Corrigé aussi « budget-janvier-apres-fetes-mayotte » (parution 06/01) : « mi-janvier » remplacé par les vraies dates (empreinte 3583 / 3e9d180d).
+- À vérifier le 28/12 : l'article apparaît bien sur /blog.
