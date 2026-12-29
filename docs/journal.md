@@ -298,3 +298,8 @@ Le 31 octobre, une autre session avait publié sa propre version (bloc « Offres
 - Copie Wix mise à jour avec `wix.headless.files.patch` (garde les autres fichiers). Note : l'index.html lu par `files.read` n'a pas la ligne `wix-site-script` (Wix l'ajoute à l'affichage) : c'est normal.
 - Concours ajoutés : Caribou Bébé (fin 25 déc, tirage 26), Meubles110 (jeu sur meubles110.yt, fin 1er janv, tirage du jour non daté), Blédina Mayotte (Facebook, fin 25 déc 18 h, tirage 28 déc ; pas dans l'annuaire).
 - À faire : renseigner `lienJeu` pour MY976 et Only Istawi (liens des jeux à demander à Said) ; Blédina, Beauty Success, MY976, Only, House of Leena à prospecter pour l'annuaire.
+
+## 29 déc. 2026 : événements (recherche du 26 déc.)
+- 5 événements ajoutés après accord (« ceux que tu juges pertinents ») : Réveillon Bambo Beach (31 déc.), Dzoumogné oiseaux (9 janv.), Noche Cubana Pamandzi (9 janv.), Ngouvou Challenge enfants Combani (24 janv.), Folle Aventure des Artistes Iloni (31 janv.). Vérifiés sur bonszahe.com/evenements.
+- Fiche May Game Comeback Cup prolongée (dateFin 2027-01-02).
+- Écartés : Course de pneus et anniversaire Basta Lion (27 déc., passés au moment de la validation), soirée techno « Murmures » (lieu secret, public adulte), Dapani 13 févr. (commune à confirmer, peut être repris).
