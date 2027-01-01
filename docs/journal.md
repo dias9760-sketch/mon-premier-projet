@@ -303,3 +303,8 @@ Le 31 octobre, une autre session avait publié sa propre version (bloc « Offres
 - 5 événements ajoutés après accord (« ceux que tu juges pertinents ») : Réveillon Bambo Beach (31 déc.), Dzoumogné oiseaux (9 janv.), Noche Cubana Pamandzi (9 janv.), Ngouvou Challenge enfants Combani (24 janv.), Folle Aventure des Artistes Iloni (31 janv.). Vérifiés sur bonszahe.com/evenements.
 - Fiche May Game Comeback Cup prolongée (dateFin 2027-01-02).
 - Écartés : Course de pneus et anniversaire Basta Lion (27 déc., passés au moment de la validation), soirée techno « Murmures » (lieu secret, public adulte), Dapani 13 févr. (commune à confirmer, peut être repris).
+
+## 1er janv. 2027 : événements
+- Ajouté (accord « les plus pertinents ») : Noche Latina du Yelewa Salsa Club, 23 janv., Pamandzi. Fiche Ngouvou Challenge complétée (course adultes l'après-midi, 20 €). Vérifié sur bonszahe.com/evenements.
+- Recherche du 1er janv. : rien de nouveau de pertinent (seule nouveauté : « cérémonie de pleine lune » à Petite-Terre le 23 janv., écartée car trop confidentielle).
+- Fiche « Island Vybz New Year » (31 déc., ajoutée par une autre session) décrite comme soirée privée : expirée, non supprimée.
